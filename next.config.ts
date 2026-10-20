@@ -1,7 +1,10 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  /* config options here */
+  // Proxy a localhost:8080 para evitar CORS en dev (ver docs/frontend-integration.md §7).
+  async rewrites() {
+    return [{ source: "/api/:path*", destination: "http://localhost:8080/api/:path*" }];
+  },
   experimental: {
     agentFeedback: true,
   },
