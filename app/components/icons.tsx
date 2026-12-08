@@ -10,13 +10,8 @@ const stroke = {
   strokeWidth: 1.5,
   strokeLinecap: "round" as const,
   strokeLinejoin: "round" as const,
+  "aria-hidden": true,
 };
-
-export const PlayIcon = (p: SVGProps<SVGSVGElement>) => (
-  <svg {...stroke} {...p}>
-    <path d="M5 3.5v9l7.5-4.5L5 3.5Z" fill="currentColor" stroke="none" />
-  </svg>
-);
 
 export const SendIcon = (p: SVGProps<SVGSVGElement>) => (
   <svg {...stroke} {...p}>
@@ -37,15 +32,39 @@ export const CopyIcon = (p: SVGProps<SVGSVGElement>) => (
   </svg>
 );
 
-export const ListIcon = (p: SVGProps<SVGSVGElement>) => (
+export const PlusIcon = (p: SVGProps<SVGSVGElement>) => (
   <svg {...stroke} {...p}>
-    <path d="M5.5 4.5h7M5.5 8h7M5.5 11.5h7M3 4.5h.01M3 8h.01M3 11.5h.01" />
+    <path d="M8 3.5v9M3.5 8h9" />
   </svg>
 );
 
-export const BackIcon = (p: SVGProps<SVGSVGElement>) => (
+export const TrashIcon = (p: SVGProps<SVGSVGElement>) => (
   <svg {...stroke} {...p}>
-    <path d="M13 8H4.5M8 4.5 4.5 8 8 11.5" />
+    <path d="M3 4.5h10M6.5 4.5V3h3v1.5M4.5 4.5l.5 8.5h6l.5-8.5" />
+  </svg>
+);
+
+export const UploadIcon = (p: SVGProps<SVGSVGElement>) => (
+  <svg {...stroke} {...p}>
+    <path d="M8 10.5V3M5 6l3-3 3 3M3 10.5V13h10v-2.5" />
+  </svg>
+);
+
+export const LogoutIcon = (p: SVGProps<SVGSVGElement>) => (
+  <svg {...stroke} {...p}>
+    <path d="M6.5 3H3v10h3.5M7 8h6M10.5 5.5 13 8l-2.5 2.5" />
+  </svg>
+);
+
+export const CheckIcon = (p: SVGProps<SVGSVGElement>) => (
+  <svg {...stroke} {...p}>
+    <path d="m3.5 8.5 3 3 6-7" />
+  </svg>
+);
+
+export const CrossIcon = (p: SVGProps<SVGSVGElement>) => (
+  <svg {...stroke} {...p}>
+    <path d="m4 4 8 8M12 4l-8 8" />
   </svg>
 );
 

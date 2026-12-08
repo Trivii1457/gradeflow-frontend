@@ -1,64 +1,121 @@
-// Cliente de la API de GradeFlow (Fase 1). Contrato: docs/frontend-integration.md.
-// Llamadas relativas a /api/v1 (next.config.ts las reescribe a localhost:8080).
+// Cliente de la API de GradeFlow. Contrato: docs/frontend-integration.md y openapi.yaml (backend).
+// Llamadas relativas a /api/v1; next.config.ts las reescribe hacia el backend.
+import { ApiError } from "./errors";
+import { expireSession, getSession } from "./session";
 
-export const API_BASE = process.env.NEXT_PUBLIC_API_BASE ?? "/api/v1";
-export const DEMO_ASSIGNMENT = "11111111-1111-1111-1111-111111111111";
+const API_BASE = process.env.NEXT_PUBLIC_API_BASE ?? "/api/v1";
 
-export type Status = "QUEUED" | "RUNNING" | "COMPILED" | "COMPILE_ERROR" | "FAILED";
-export const FINAL: Status[] = ["COMPILED", "COMPILE_ERROR", "FAILED"];
+export type Role = "ADMIN" | "TEACHER" | "STUDENT";
+export type User = { id: string; email: string; fullName: string; role: Role };
+export type AuthResponse = { accessToken: string; user: User };
 
-export type Result = {
-  exitCode: number;
-  stdout: string;
-  stderr: string;
-  durationMilliseconds: number;
-} | null;
-
-export type SubmissionView = { submissionId: string; status: Status; result: Result };
-
-export const STATUS_META: Record<
-  Status,
-  { label: string; tone: "run" | "ok" | "warn" | "err" }
-> = {
-  QUEUED: { label: "En cola", tone: "run" },
-  RUNNING: { label: "Ejecutando", tone: "run" },
-  COMPILED: { label: "Compilado", tone: "ok" },
-  COMPILE_ERROR: { label: "Error de compilación", tone: "warn" },
-  FAILED: { label: "Fallo del sistema", tone: "err" },
+export type Course = {
+  id: string;
+  name: string;
+  description: string;
+  inviteCode: string;
+  createdAt: string;
 };
 
-async function errMessage(res: Response): Promise<string> {
-  const body = await res.json().catch(() => null);
-  return body?.error ?? res.statusText ?? `HTTP ${res.status}`;
-}
+export type TestCase = { name: string; stdin: string; expectedOutput: string; hidden: boolean };
+/** maxScore es "" solo mientras el docente edita el campo. */
+export type Criterion = { name: string; description: string; maxScore: number | "" };
 
-export async function createSubmission(sourceCode: string): Promise<string> {
-  const res = await fetch(`${API_BASE}/assignments/${DEMO_ASSIGNMENT}/submissions`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ sourceCode }),
-  });
-  if (!res.ok) throw new Error(await errMessage(res));
-  return (await res.json()).submissionId as string;
-}
+export type Assignment = {
+  id: string;
+  courseId: string | null;
+  title: string;
+  description: string;
+  dueDate: string | null;
+  testsWeight: number;
+  ready: boolean;
+};
+export type AssignmentDetail = Assignment & { testCases: TestCase[]; rubric: Criterion[] };
 
-export async function getSubmission(id: string): Promise<SubmissionView> {
-  const res = await fetch(`${API_BASE}/submissions/${id}`);
-  if (!res.ok) throw new Error(await errMessage(res));
-  return res.json();
-}
+export type Status = "QUEUED" | "RUNNING" | "RETRYING" | "GRADED" | "FAILED";
+export type SourceFile = { path: string; content: string };
 
-// Polling cada 1.2s hasta un estado final (~36s de tope), notificando cada estado.
-export async function pollSubmission(
-  id: string,
-  onUpdate?: (v: SubmissionView) => void,
-  tries = 30,
-): Promise<SubmissionView> {
-  for (let i = 0; i < tries; i++) {
-    const view = await getSubmission(id);
-    onUpdate?.(view);
-    if (FINAL.includes(view.status)) return view;
-    await new Promise((r) => setTimeout(r, 1200));
+export type SubmissionView = {
+  submissionId: string;
+  status: Status;
+  files: Record<string, string>;
+  createdAt: string;
+  updatedAt: string;
+};
+export type SubmissionItem = {
+  submissionId: string;
+  studentName: string | null;
+  status: Status;
+  finalScore: number | null;
+  createdAt: string;
+  updatedAt: string;
+};
+export type SubmissionPage = {
+  items: SubmissionItem[];
+  page: number;
+  size: number;
+  total: number;
+};
+
+/** Un caso oculto visto por un estudiante trae solo name, hidden y passed. */
+export type ReportCase = { name: string; hidden: boolean; passed: boolean } & Partial<{
+  timedOut: boolean;
+  exitCode: number;
+  stdin: string;
+  expectedOutput: string;
+  stdout: string;
+  stderr: string;
+  durationMs: number;
+}>;
+export type Annotation = {
+  file: string;
+  line: number;
+  category: string;
+  snippet: string;
+  suggestion: string;
+};
+export type Report = {
+  finalScore: number;
+  tests: { passed: number; total: number; cases: ReportCase[] };
+  rubric: { criterion: string; score: number; max: number; comment: string }[];
+  annotations: Annotation[];
+  model: string;
+};
+
+export async function api<T>(method: "GET" | "POST" | "PUT", path: string, body?: unknown) {
+  const isAuth = path.startsWith("/auth/");
+  const token = isAuth ? undefined : getSession()?.token;
+  const headers: Record<string, string> = {};
+  if (body !== undefined) headers["Content-Type"] = "application/json";
+  if (token) headers.Authorization = `Bearer ${token}`;
+
+  let res: Response;
+  let text: string;
+  try {
+    res = await fetch(API_BASE + path, {
+      method,
+      headers,
+      body: body === undefined ? undefined : JSON.stringify(body),
+    });
+    text = await res.text();
+  } catch {
+    throw new ApiError(0, "Network error"); // sin red, servidor caído o CORS
   }
-  throw new Error("Tiempo de espera agotado esperando el resultado.");
+
+  let data: unknown = null;
+  let isJson = true;
+  try {
+    data = text ? JSON.parse(text) : null;
+  } catch {
+    isJson = false;
+  }
+  if (!res.ok) {
+    // Un 5xx que no es JSON lo generó el proxy: la API ni siquiera respondió.
+    if (res.status >= 500 && (!isJson || !data)) throw new ApiError(502, "Bad gateway");
+    // El 401 de una petición hecha con un token anterior no cierra la sesión nueva.
+    if (res.status === 401 && !isAuth && token === getSession()?.token) expireSession();
+    throw new ApiError(res.status, (data as { detail?: string } | null)?.detail ?? res.statusText);
+  }
+  if (!isJson) throw new ApiError(502, "Bad gateway");
+  return data as T;
 }

@@ -6,8 +6,8 @@ gusto propio; cualquier trabajo futuro lo preserva salvo que el usuario lo cambi
 
 ## Modo
 
-**Operate.** El usuario (un estudiante) viene a completar una tarea: escribir Python,
-enviarlo y leer el veredicto. La escanabilidad, la consistencia y la legibilidad en
+**Operate.** El usuario viene a completar una tarea: el estudiante, escribir Python,
+enviarlo y leer su reporte; el docente, preparar asignaciones y revisar entregas. La escanabilidad, la consistencia y la legibilidad en
 sesiones largas mandan sobre la expresión. La marca vive en los detalles precisos
 (acento naranja, hairlines, terminal), no en la decoración.
 
@@ -28,20 +28,20 @@ Definidos en `app/globals.css` vía `@theme` (Tailwind v4). Utilidades entre par
 | Superficie / paneles | `#18181B` | `--color-surface` (`bg-surface`) |
 | Superficie activa / hover | `#27272A` | `--color-surface2` (`bg-surface2`) |
 | Línea / borde | `#27272A` | `--color-line` (`border-line`) |
+| Borde de campos | `#71717A` | `--color-field` (`border-field`) |
+| Números de línea, separadores | `#52525B` | `--color-gutter` (`text-gutter`) |
 | Texto primario | `#FAFAFA` | `--color-primary` (`text-primary`) |
 | Texto secundario | `#A1A1AA` | `--color-secondary` (`text-secondary`) |
 | Acento Hermes | `#F97316` | `--color-accent` (`bg-accent` / `text-accent`) |
 | Acento hover | `#EA580C` | `--color-accent-hover` |
-| Éxito (COMPILED) | `#10B981` | `--color-ok` |
-| Aviso (COMPILE_ERROR) | `#F59E0B` | `--color-warn` |
-| Error/fallo (FAILED, red) | `#EF4444` | `--color-err` |
+| Éxito (`GRADED`, caso que pasa) | `#10B981` | `--color-ok` |
+| Aviso (código del estudiante, datos por corregir) | `#F59E0B` | `--color-warn` |
+| Fallo del sistema (`FAILED`, red) | `#EF4444` | `--color-err` |
 
-Números de línea del editor: `#52525B` (gutter decorativo, no texto de cuerpo).
-
-**Tres estados, no dos.** El brief solo nombra success/error, pero la verdad de
-producto (PRODUCT.md) exige distinguir tres resultados: `COMPILED` verde, `COMPILE_ERROR`
-ámbar (es el código del estudiante, no un fallo), `FAILED` rojo (fallo del sistema). Por
-eso se añade el token ámbar `--color-warn`.
+**Ámbar y rojo no son intercambiables.** La verdad de producto (PRODUCT.md) exige separar
+lo que depende del código de lo que falla en el sistema. Un caso que no pasa, un
+traceback o un campo por corregir van en ámbar; el rojo se reserva para `FAILED` y los
+errores de red o del servidor. `RETRYING` es ámbar: hubo un problema, pero sigue en curso.
 
 ## Accesibilidad — desviación consciente del brief
 
@@ -49,6 +49,10 @@ El brief fija el botón primario con fondo `#F97316` y texto `#FAFAFA`. Blanco s
 naranja da ~2.5:1 y falla el mínimo de legibilidad. Se conserva el fondo naranja vibrante
 (la intención del brief) pero **la etiqueta del botón primario es oscura** (`#09090B`,
 ~6:1). Todo lo demás cumple ≥4.5:1 para texto de cuerpo.
+
+Los campos usan `border-field` en lugar de `border-line`: el borde es lo único que los
+delimita y `line` no alcanza 3:1. El editor captura Tab para indentar; Esc y luego Tab
+salen de él. Con `prefers-reduced-motion` no hay animaciones.
 
 ## Tipografía
 
@@ -73,42 +77,44 @@ naranja da ~2.5:1 y falla el mínimo de legibilidad. Se conserva el fondo naranj
 - **Focus ring:** `outline` de 2px en acento con offset.
 - **Scrollbars:** finos, track transparente, thumb `#27272A` redondeado.
 
-## Layout — pantalla principal (estilo LeetCode, 100vh)
+## Layout — espacio de trabajo (estilo LeetCode, 100vh)
 
-- **Header** (`h-14`): fondo base, borde inferior 1px. Izquierda: logo mono con marca
-  dibujada en SVG. Centro: breadcrumb (`Asignación demo · Python`). Derecha: enlace a
-  Entregas + botones Ejecutar (secundario) y Enviar (primario naranja).
-- **Split horizontal** (arrastrable, resizer naranja al hover/drag):
-  - **Panel izquierdo (~40%):** enunciado de la asignación demo. Pestañas con subrayado
-    grueso naranja en la activa (`Enunciado` / `Estados`). Bloques de código en
-    `surface2` mono.
-  - **Panel derecho**, split vertical:
-    - **Editor (~68%):** barra con selector de lenguaje (Python, única en Fase 1) y
-      reset; textarea mono con gutter de números de línea y scroll sincronizado.
-    - **Consola (~32%):** fondo base (terminal). Pestañas `Resultado` / `Salida`.
-      Muestra el ciclo En cola → Ejecutando → veredicto con colores de estado.
+Lo usan el editor del estudiante y el detalle de una entrega (ambos roles).
 
-## Layout — pantalla de entregas (`/entregas`)
+- **Header** (`min-h-14`): fondo base, borde inferior 1px. Izquierda: logo mono con marca
+  en SVG. Centro: ruta de navegación con enlaces. Derecha: acción principal de la pantalla
+  (Enviar), nombre y cerrar sesión.
+- **Split horizontal** (arrastrable o con flechas, divisor naranja al usarlo). Por debajo de
+  768px los paneles se apilan y la página tiene un solo scroll.
+  - **Editor:** a la izquierda, pestañas `Enunciado` / `Mis entregas` con subrayado naranja;
+    a la derecha, pestañas de archivos, ruta editable, carga desde disco y textarea mono con
+    gutter. Los problemas de validación salen en una franja bajo el código.
+  - **Entrega:** a la izquierda, el ciclo En cola, Evaluando, Evaluada y después el reporte
+    (nota, pruebas, rúbrica); a la derecha, el código entregado con cada observación de la IA
+    **bajo la línea a la que apunta**. Es la pieza distintiva del producto y por eso también
+    aparece, como ejemplo, junto a los formularios de acceso.
 
-Lista del historial de envíos de la sesión (persistido en `localStorage`; Fase 1 no
-tiene endpoint para listar entregas). Cada fila es un `<details>` nativo: resumen con
-badge de estado + id corto + tiempo relativo; al abrir, el código enviado y copiar id.
-Estado vacío claro cuando no hay entregas.
+## Layout — páginas de lectura y gestión
+
+Columna de `max-w-4xl` con título, acción principal a la derecha y listas delimitadas por
+hairlines. Cursos, asignaciones y configuración usan listas; las entregas, una tabla.
+Los formularios se abren en la propia página, sin modales.
+
+Toda pantalla pinta tres estados: cargando (esqueleto), vacío (recuadro discontinuo que dice
+qué hacer) y error (mensaje propio en español con su salida).
 
 ## Componentes clave
 
-- **Botón** (`app/components/Button.tsx`): `primary` (naranja, etiqueta oscura),
-  `secondary` (transparente, borde `line`, hover `surface2`), `ghost` (solo texto que se
-  ilumina). `rounded` 4px, `h-8`, transición de color.
-- **StatusBadge:** punto + etiqueta mono, tinte según estado (run/ok/warn/err).
-- **Split:** divisor por pointer events, 6px, base que vira a acento en hover/drag.
+- **Button / ButtonLink:** `primary` (naranja, etiqueta oscura), `secondary` (transparente,
+  borde `line`, hover `surface2`), `ghost` (solo texto que se ilumina). `rounded` 4px, `h-8`.
+- **StatusBadge / Tag:** etiqueta mono con tinte según tono (run/ok/warn/err/neutral).
+- **`ui.tsx`:** Field, Notice, Empty, Skeleton, Pending, Page, Title, Tabs, Output, CopyCode.
+- **CodeView:** visor de archivos con anotaciones. **ReportPane:** nota, casos y rúbrica.
 - **Iconos:** SVG dibujados a mano, trazo 1.5, `currentColor` (sin emoji ni glyphs).
 
-## Mapa a la verdad de Fase 1
+## Verdad del backend
 
-El layout es de LeetCode pero el backend de Fase 1 solo: recibe un `sourceCode` Python
-contra la asignación demo fija y devuelve `COMPILED` / `COMPILE_ERROR` / `FAILED` tras
-polling. No existen: lista de problemas, soluciones, discusión, casos de prueba por API,
-otros lenguajes, auth ni perfil. La UI no inventa esas afordancias. "Ejecutar" y
-"Enviar" llaman al mismo endpoint; la diferencia es local: "Enviar" guarda la entrega en
-el historial, "Ejecutar" es una prueba que no se guarda.
+La UI no inventa afordancias. No existen: ejecutar sin entregar, editar o borrar cursos y
+asignaciones, lista de estudiantes, corrección manual de la nota, otros lenguajes,
+recuperación de contraseña ni pantallas de administración
+(`docs/frontend-integration.md` §10).
