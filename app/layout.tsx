@@ -13,8 +13,8 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "GradeFlow",
-  description: "Envía tu código Python y obtén el resultado de compilación.",
+  title: { default: "GradeFlow", template: "%s | GradeFlow" },
+  description: "Entrega tu código Python y recibe la nota con un reporte línea por línea.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

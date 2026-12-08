@@ -1,36 +1,44 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# GradeFlow: frontend
 
-## Getting Started
+Interfaz web de GradeFlow, que califica código Python automáticamente. El docente crea cursos,
+asignaciones, casos de prueba y rúbricas; el estudiante entrega código y recibe una nota de 0 a 5
+con observaciones línea por línea.
 
-First, run the development server:
+## Desarrollo
+
+Necesita Node 22.18 o superior y un backend (ver más abajo).
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm install
+npm run dev     # http://localhost:3000
+npm test        # reglas de validación, errores y polling
+npm run lint
+npm run build
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Conexión con el backend
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+El navegador solo llama a `/api/v1` en el mismo origen y Next reenvía esas peticiones a la variable
+`API_ORIGIN`. Si no está definida, usa `http://localhost:8080`.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+```bash
+# .env (no se versiona; se aplica en dev y en build)
+API_ORIGIN=https://app-api-production-7496eef8.up.railway.app
+```
 
-## Learn More
+Para desarrollar contra el backend local teniendo ese `.env`, crea `.env.development.local` con
+`API_ORIGIN=http://localhost:8080`. El valor se fija al compilar: en la plataforma de despliegue,
+define `API_ORIGIN` antes de `npm run build`.
 
-To learn more about Next.js, take a look at the following resources:
+**Al desplegar**, añade el dominio del frontend a `CORS_ALLOWED_ORIGINS` en el backend. Hace falta
+aunque las peticiones pasen por Next, porque este reenvía la cabecera `Origin`. Si falta, iniciar
+sesión y guardar responden 403.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Estructura
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+- `app/lib`: cliente de la API, sesión, errores en español, reglas del backend y hooks de datos.
+- `app/components`: piezas de interfaz compartidas.
+- `app/docente`, `app/estudiante`: pantallas de cada rol; `app/login` y `app/registro`, el acceso.
 
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Documentos: [guía de integración](docs/frontend-integration.md), [producto](PRODUCT.md) y
+[diseño](DESIGN.md).

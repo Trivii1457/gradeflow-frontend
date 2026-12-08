@@ -1,64 +1,49 @@
 "use client";
-import { useRef, useState, type ReactNode } from "react";
+import { useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from "react";
 
-// Panel divisible por arrastre. El resizer se mimetiza con el fondo y vira a acento
-// al hover/drag (feedback tecnológico, ver DESIGN.md).
-export default function Split({
-  dir,
-  initial = 50,
-  min = 20,
-  max = 80,
-  a,
-  b,
-}: {
-  dir: "x" | "y";
-  initial?: number;
-  min?: number;
-  max?: number;
-  a: ReactNode;
-  b: ReactNode;
-}) {
+const MIN = 25;
+const MAX = 65;
+const clamp = (n: number) => Math.min(MAX, Math.max(MIN, n));
+
+// Dos paneles con divisor arrastrable (o flechas del teclado). En pantallas estrechas se
+// apilan. El divisor se mimetiza con el fondo y vira a acento al usarlo (DESIGN.md).
+export default function Split({ initial = 40, a, b }: { initial?: number; a: ReactNode; b: ReactNode }) {
   const [frac, setFrac] = useState(initial);
   const ref = useRef<HTMLDivElement>(null);
-  const horizontal = dir === "x";
 
-  function onPointerDown(e: React.PointerEvent) {
+  function onPointerMove(e: React.PointerEvent<HTMLDivElement>) {
+    if (!e.currentTarget.hasPointerCapture(e.pointerId)) return;
+    const r = ref.current!.getBoundingClientRect();
+    setFrac(clamp(((e.clientX - r.left) / r.width) * 100));
+  }
+  function onKeyDown(e: KeyboardEvent) {
+    const step = e.key === "ArrowRight" ? 2 : e.key === "ArrowLeft" ? -2 : 0;
+    if (!step) return;
     e.preventDefault();
-    const el = ref.current!;
-    const move = (ev: PointerEvent) => {
-      const r = el.getBoundingClientRect();
-      const p = horizontal ? (ev.clientX - r.left) / r.width : (ev.clientY - r.top) / r.height;
-      setFrac(Math.min(max, Math.max(min, p * 100)));
-    };
-    const up = () => {
-      window.removeEventListener("pointermove", move);
-      window.removeEventListener("pointerup", up);
-      document.body.style.cursor = "";
-      document.body.style.userSelect = "";
-    };
-    document.body.style.cursor = horizontal ? "col-resize" : "row-resize";
-    document.body.style.userSelect = "none";
-    window.addEventListener("pointermove", move);
-    window.addEventListener("pointerup", up);
+    setFrac((f) => clamp(f + step));
   }
 
   return (
     <div
       ref={ref}
-      className={`flex h-full w-full min-h-0 min-w-0 ${horizontal ? "flex-row" : "flex-col"}`}
+      style={{ "--frac": `${frac}%` } as CSSProperties}
+      className="flex flex-col md:h-full md:flex-row"
     >
-      <div className="min-h-0 min-w-0 overflow-hidden" style={{ flexBasis: `${frac}%` }}>
-        {a}
-      </div>
+      <div className="min-w-0 md:basis-(--frac) md:overflow-hidden">{a}</div>
       <div
         role="separator"
-        aria-orientation={horizontal ? "vertical" : "horizontal"}
-        onPointerDown={onPointerDown}
-        className={`shrink-0 bg-base transition-colors hover:bg-accent active:bg-accent ${
-          horizontal ? "w-1.5 cursor-col-resize" : "h-1.5 cursor-row-resize"
-        }`}
+        aria-orientation="vertical"
+        aria-label="Ancho de los paneles"
+        aria-valuenow={Math.round(frac)}
+        aria-valuemin={MIN}
+        aria-valuemax={MAX}
+        tabIndex={0}
+        onPointerDown={(e) => e.currentTarget.setPointerCapture(e.pointerId)}
+        onPointerMove={onPointerMove}
+        onKeyDown={onKeyDown}
+        className="hidden w-1.5 shrink-0 cursor-col-resize touch-none bg-base transition-colors select-none hover:bg-accent focus-visible:bg-accent active:bg-accent md:block"
       />
-      <div className="min-h-0 min-w-0 flex-1 overflow-hidden">{b}</div>
+      <div className="min-w-0 border-t border-line md:flex-1 md:overflow-hidden md:border-t-0">{b}</div>
     </div>
   );
 }

@@ -1,4 +1,5 @@
-import type { ButtonHTMLAttributes, ReactNode } from "react";
+import type { ButtonHTMLAttributes, ComponentProps, ReactNode } from "react";
+import Link from "next/link";
 
 const VARIANTS = {
   // Etiqueta oscura sobre el naranja por contraste (ver DESIGN.md).
@@ -8,25 +9,38 @@ const VARIANTS = {
   ghost: "bg-transparent text-secondary border border-transparent hover:text-primary",
 } as const;
 
-type Props = ButtonHTMLAttributes<HTMLButtonElement> & {
-  variant?: keyof typeof VARIANTS;
-  icon?: ReactNode;
-};
+type Look = { variant?: keyof typeof VARIANTS; icon?: ReactNode };
+
+const look = (variant: keyof typeof VARIANTS, className: string) =>
+  `inline-flex h-8 shrink-0 items-center justify-center gap-1.5 rounded px-3 text-sm font-medium whitespace-nowrap transition-colors disabled:pointer-events-none disabled:opacity-50 ${VARIANTS[variant]} ${className}`;
 
 export default function Button({
   variant = "secondary",
   icon,
   children,
   className = "",
+  type = "button",
   ...props
-}: Props) {
+}: ButtonHTMLAttributes<HTMLButtonElement> & Look) {
   return (
-    <button
-      className={`inline-flex h-8 items-center gap-1.5 rounded px-3 text-sm font-medium transition-colors disabled:pointer-events-none disabled:opacity-50 ${VARIANTS[variant]} ${className}`}
-      {...props}
-    >
+    <button type={type} className={look(variant, className)} {...props}>
       {icon}
       {children}
     </button>
+  );
+}
+
+export function ButtonLink({
+  variant = "secondary",
+  icon,
+  children,
+  className = "",
+  ...props
+}: ComponentProps<typeof Link> & Look) {
+  return (
+    <Link className={look(variant, className)} {...props}>
+      {icon}
+      {children}
+    </Link>
   );
 }
