@@ -1,0 +1,23 @@
+import type { NextConfig } from "next";
+
+const nextConfig: NextConfig = {
+  // Proxy a localhost:8080 para evitar CORS en dev (ver docs/frontend-integration.md §7).
+  async rewrites() {
+    return [{ source: "/api/:path*", destination: "http://localhost:8080/api/:path*" }];
+  },
+  experimental: {
+    agentFeedback: true,
+  },
+  cacheComponents: true,
+  partialPrefetching: true,
+  turbopack: {
+    rules: {
+      "*.css": {
+        loaders: ["@tailwindcss/turbopack"],
+        as: "*.css",
+      },
+    },
+  },
+};
+
+export default nextConfig;
