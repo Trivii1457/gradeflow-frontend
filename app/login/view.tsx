@@ -1,31 +1,26 @@
 "use client";
-import { useEffect } from "react";
+import { useState } from "react";
 import Link from "next/link";
-import { useParams, useRouter, useSearchParams } from "next/navigation";
+import { useParams, useSearchParams } from "next/navigation";
 import AuthPage from "@/app/components/AuthPage";
 import Button from "@/app/components/Button";
-import { Field, Notice, PageSkeleton } from "@/app/components/ui";
+import { Field, Notice } from "@/app/components/ui";
 import { api, type AuthResponse } from "@/app/lib/api";
-import { ApiError } from "@/app/lib/errors";
+import { ApiError, message } from "@/app/lib/errors";
 import { required, useForm } from "@/app/lib/hooks";
-import { startSession, useLastOrg, wasAdminOf } from "@/app/lib/session";
+import { lastOrg, startSession, wasAdminOf } from "@/app/lib/session";
 
 const LINK = "text-accent underline underline-offset-4";
 
-/** /o/{slug}/login, /login (pide el slug o salta a la última organización) y /plataforma/login. */
+/**
+ * /o/{slug}/login envía el slug de la ruta; /login solo correo y contraseña (la API encuentra la
+ * organización) y pide el slug únicamente tras un 409 de cuenta en varias organizaciones.
+ */
 export default function Login({ platform = false }: { platform?: boolean }) {
   const params = useSearchParams();
   const slug = useParams<{ slug?: string }>().slug ?? null;
-  const last = useLastOrg();
-  const router = useRouter();
   const back = params.get("volver");
-  const askOrg = !platform && !slug;
-  const jump =
-    askOrg && last && params.get("otra") === null ? `/o/${last}/login${params.size ? `?${params}` : ""}` : null;
-
-  useEffect(() => {
-    if (jump) router.replace(jump);
-  }, [jump, router]);
+  const [askOrg, setAskOrg] = useState(false);
 
   const form = useForm(
     (v) => ({
@@ -34,28 +29,31 @@ export default function Login({ platform = false }: { platform?: boolean }) {
       password: required(v.password),
     }),
     async (v) => {
-      const organization = slug ?? v.organization?.trim().toLowerCase() ?? ""; // sin campo en /plataforma/login
+      const organization = slug ?? (askOrg ? v.organization.trim().toLowerCase() : undefined);
       const credentials = { email: v.email.trim(), password: v.password };
       try {
         startSession(
           await api<AuthResponse>(
             "POST",
             platform ? "/auth/platform/login" : "/auth/login",
-            platform ? credentials : { organization, ...credentials },
+            platform || !organization ? credentials : { organization, ...credentials },
           ),
         );
       } catch (err) {
+        if (!(err instanceof ApiError)) throw err;
+        if (err.status === 409 && !slug) {
+          setAskOrg(true); // el mismo correo y contraseña en dos organizaciones
+          return { "": message(err) };
+        }
         // La API no distingue un slug inexistente de una contraseña incorrecta.
-        if (err instanceof ApiError && err.status === 401 && askOrg)
-          return { "": "Organización, correo o contraseña incorrectos." };
-        if (err instanceof ApiError && err.detail === "Organization is suspended" && wasAdminOf(organization))
+        if (err.status === 401 && askOrg) return { "": "Organización, correo o contraseña incorrectos." };
+        if (err.detail === "Organization is suspended" && wasAdminOf(organization ?? lastOrg() ?? ""))
           return { "": "Tu organización está suspendida. Contacta con GradeFlow." };
         throw err;
       }
     },
   );
 
-  if (askOrg && (last === undefined || jump)) return <PageSkeleton />;
   const keep = back ? `?volver=${encodeURIComponent(back)}` : "";
 
   return (
@@ -107,13 +105,13 @@ export default function Login({ platform = false }: { platform?: boolean }) {
             </Link>
           </p>
           <p>
-            <Link href="/login?otra=1" className={LINK}>
+            <Link href={`/login${keep}`} className={LINK}>
               ¿Otra organización?
             </Link>
           </p>
         </div>
       )}
-      {askOrg && (
+      {!slug && !platform && (
         <p className="text-sm text-secondary">
           ¿Tu institución todavía no usa GradeFlow?{" "}
           <Link href="/registro-organizacion" className={LINK}>

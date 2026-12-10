@@ -97,9 +97,19 @@ Lo usan el editor del estudiante y el detalle de una entrega (ambos roles).
 ## Página de venta (`/`)
 
 La única pantalla sin sesión que no es un formulario. Mismo sistema: fondo base, hairlines,
-acento naranja solo en el botón principal y en los números de los pasos. Su pieza central es
-el mismo reporte anotado de los formularios de acceso: muestra el producto en lugar de
-describirlo. Planes desde la API, precios desde `app/lib/plans.ts` («Consúltanos» mientras
+acento naranja solo en el botón principal y en los números de los pasos.
+
+- **Portada a pantalla completa** con un campo de luz tramado (`Dither`: Bayer 4×4, cuatro grises,
+  rejilla de 1 px, 20 fps, quieto con movimiento reducido) y un titular Geist Mono ligero en
+  mayúsculas, en tres líneas escalonadas de distinto gris. Una sola entrada animada (`.rise`).
+- **Navegación** que al bajar se recoge en una píldora flotante centrada.
+- **Ilustraciones de líneas** de 1 px en marcos cuadrados para los pasos; el único trazo naranja
+  es la observación del reporte.
+- Encabezados de sección en Geist Mono grande, sin mayúsculas.
+- El reporte anotado sigue siendo la pieza central: muestra el producto en lugar de describirlo.
+
+El panel lateral del acceso usa el mismo campo tramado y un titular escalonado, con el reporte
+de ejemplo flotando encima. Planes desde la API, precios desde `app/lib/plans.ts` («Consúltanos» mientras
 falten).
 
 ## Layout — páginas de lectura y gestión
