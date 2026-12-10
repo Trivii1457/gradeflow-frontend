@@ -55,10 +55,6 @@ export const lastOrg = () => read(LAST_ORG);
 /** El último login en esta organización fue de su ADMIN (cambia el texto de «suspendida»). */
 export const wasAdminOf = (slug: string) => read(LAST_ORG) === slug && read(LAST_ROLE) === "ADMIN";
 
-/** undefined mientras se prerenderiza o hidrata. */
-export const useLastOrg = () =>
-  useSyncExternalStore<string | null | undefined>(() => () => {}, lastOrg, () => undefined);
-
 // Recarga completa: Next conserva en memoria las últimas rutas visitadas y no deben
 // quedar a la vista de quien entre después.
 function leave(url: string) {
@@ -67,11 +63,13 @@ function leave(url: string) {
   window.location.replace(url);
 }
 
-/** Login que corresponde: el del propietario o el de la organización (/login lleva a la última). */
+/** Login que corresponde: el del propietario, el de la última organización o /login. */
+const loginPath = (role?: Role) => {
+  const org = lastOrg();
+  return role === "PLATFORM_ADMIN" ? "/plataforma/login" : org ? `/o/${org}/login` : "/login";
+};
 export const loginUrl = (role?: Role) =>
-  `${role === "PLATFORM_ADMIN" ? "/plataforma/login" : "/login"}?volver=${encodeURIComponent(
-    window.location.pathname + window.location.search,
-  )}`;
+  `${loginPath(role)}?volver=${encodeURIComponent(window.location.pathname + window.location.search)}`;
 
 /** El servidor respondió 401: el token venció, no es válido o su organización está suspendida. */
 export const expireSession = () => {
@@ -80,9 +78,9 @@ export const expireSession = () => {
 };
 
 export function logout() {
-  const owner = getSession()?.user.role === "PLATFORM_ADMIN";
+  const path = loginPath(getSession()?.user.role);
   sessionStorage.clear(); // también los borradores
-  leave(owner ? "/plataforma/login" : "/login");
+  leave(path);
 }
 
 function subscribe(listener: () => void) {

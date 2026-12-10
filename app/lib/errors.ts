@@ -24,6 +24,8 @@ const ORG_BUSY = "Tu organización tiene muchas entregas en evaluación. Intént
 const BY_DETAIL: Record<string, string> = {
   "Invalid credentials": "Correo o contraseña incorrectos.",
   "Email already registered": "Ese correo ya tiene una cuenta en esta organización.",
+  "This account exists in several organizations; sign in with the organization":
+    "Tu correo tiene cuenta en varias organizaciones. Escribe el identificador de la tuya.",
   "Organization not found": "No existe esa organización. Revisa el enlace.",
   "Organization is suspended": "Tu organización está suspendida. Contacta con su administrador.",
   "Invalid organization slug":

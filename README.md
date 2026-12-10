@@ -8,7 +8,7 @@ con observaciones línea por línea. Todo ocurre dentro de una organización (co
 |---|---|
 | `/` | Página pública de venta |
 | `/registro-organizacion` | Alta de una organización; su primer usuario queda como `ADMIN` |
-| `/o/{slug}/login`, `/o/{slug}/registro` | Enlace que el `ADMIN` reparte. `/login` lleva a la última organización usada o pide el slug |
+| `/o/{slug}/login`, `/o/{slug}/registro` | Enlace que el `ADMIN` reparte. `/login` pide solo correo y contraseña; la organización, solo si el correo está en varias |
 | `/admin/…` | `ADMIN`: organización, miembros y plan |
 | `/docente/…`, `/estudiante/…` | Docentes y estudiantes |
 | `/plataforma/login`, `/plataforma/…` | Propietario del servicio. No se enlaza desde la venta |

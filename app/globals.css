@@ -50,6 +50,17 @@ summary::-webkit-details-marker {
   display: none;
 }
 
+/* Entrada única de los titulares grandes (portada y acceso). */
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(0.35em);
+  }
+}
+.rise {
+  animation: rise 0.9s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+
 @media (prefers-reduced-motion: reduce) {
   * {
     animation: none !important;
