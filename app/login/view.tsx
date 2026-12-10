@@ -31,13 +31,18 @@ export default function Login({ platform = false }: { platform?: boolean }) {
     async (v) => {
       const organization = slug ?? (askOrg ? v.organization.trim().toLowerCase() : undefined);
       const credentials = { email: v.email.trim(), password: v.password };
+      const ownerLogin = () => api<AuthResponse>("POST", "/auth/platform/login", credentials);
       try {
         startSession(
-          await api<AuthResponse>(
-            "POST",
-            platform ? "/auth/platform/login" : "/auth/login",
-            platform || !organization ? credentials : { organization, ...credentials },
-          ),
+          platform
+            ? await ownerLogin()
+            : await api<AuthResponse>("POST", "/auth/login", organization ? { organization, ...credentials } : credentials)
+                // El propietario no entra por /auth/login: si nada coincide, se prueba su puerta; si tampoco, vale el 401 original.
+                .catch((err) =>
+                  err instanceof ApiError && err.status === 401
+                    ? ownerLogin().catch(() => Promise.reject(err))
+                    : Promise.reject(err),
+                ),
         );
       } catch (err) {
         if (!(err instanceof ApiError)) throw err;
