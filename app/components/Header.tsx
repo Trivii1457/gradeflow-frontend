@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import Link from "next/link";
 import Button from "./Button";
 import { LogoMark, LogoutIcon } from "./icons";
-import { logout, useSession } from "../lib/session";
+import { HOME, logout, useSession } from "../lib/session";
 
 export type Crumb = { label: string; href?: string };
 
@@ -11,7 +11,7 @@ export default function Header({ crumbs = [], right }: { crumbs?: Crumb[]; right
   const session = useSession();
   return (
     <header className="flex min-h-14 shrink-0 flex-wrap items-center gap-x-4 border-b border-line bg-base px-4">
-      <Link href="/" className="flex h-14 shrink-0 items-center gap-2" aria-label="GradeFlow, inicio">
+      <Link href={session ? HOME[session.user.role] : "/"} className="flex h-14 shrink-0 items-center gap-2" aria-label="GradeFlow, inicio">
         <LogoMark />
         <span className="font-mono text-sm font-semibold tracking-tight text-primary">
           grade<span className="text-accent">flow</span>
@@ -48,8 +48,9 @@ export default function Header({ crumbs = [], right }: { crumbs?: Crumb[]; right
         {right}
         {session && (
           <>
-            <span className="hidden max-w-40 truncate text-sm text-secondary lg:block">
+            <span className="hidden max-w-56 truncate text-sm text-secondary lg:block">
               {session.user.fullName}
+              {session.organization && <span className="text-gutter"> · {session.organization.name}</span>}
             </span>
             <Button
               variant="ghost"

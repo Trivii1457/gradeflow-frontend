@@ -17,10 +17,21 @@ export type Errors = Record<string, string>;
 const OFFLINE = "Sin conexión con el servidor. Revisa tu red e inténtalo de nuevo.";
 const TOO_LONG = "Ese texto es demasiado largo (máximo 16 KB).";
 const BUSY = "El servicio está ocupado. Inténtalo en un momento.";
+const COURSE_LIMIT =
+  "Tu organización llegó al límite de cursos de su plan. Pide a su administrador que solicite un plan mayor.";
+const ORG_BUSY = "Tu organización tiene muchas entregas en evaluación. Inténtalo en unos minutos.";
 
 const BY_DETAIL: Record<string, string> = {
   "Invalid credentials": "Correo o contraseña incorrectos.",
-  "Email already registered": "Ese correo ya tiene una cuenta.",
+  "Email already registered": "Ese correo ya tiene una cuenta en esta organización.",
+  "Organization not found": "No existe esa organización. Revisa el enlace.",
+  "Organization is suspended": "Tu organización está suspendida. Contacta con su administrador.",
+  "Invalid organization slug":
+    "El identificador solo admite minúsculas, números y guiones, de 3 a 40 caracteres.",
+  "Organization slug already taken": "Ese identificador ya está en uso; prueba otro.",
+  "Plan BASIC allows at most 4 courses": COURSE_LIMIT,
+  "Plan PRO allows at most 15 courses": COURSE_LIMIT,
+  "Your organization has too many submissions being evaluated; try again in a few minutes": ORG_BUSY,
   "Invalid teacher signup code": "El código de docente no es correcto.",
   "Password exceeds 72 bytes": "La contraseña es demasiado larga.",
   "Authentication required": "Tu sesión terminó. Inicia sesión otra vez.",
@@ -72,10 +83,12 @@ const BY_STATUS: Record<number, string> = {
   0: OFFLINE,
   400: "Revisa los datos.",
   401: "Tu sesión terminó. Inicia sesión otra vez.",
+  402: COURSE_LIMIT,
   403: "No tienes permiso para hacer esto.",
   404: "No encontramos lo que buscas.",
   409: "El estado cambió mientras tanto. Recarga e inténtalo de nuevo.",
   422: "El plazo de esta tarea terminó.",
+  429: ORG_BUSY,
   502: OFFLINE,
   503: BUSY,
   504: OFFLINE,
@@ -97,6 +110,8 @@ const FIELD_OF: Record<string, string> = {
   "Invalid teacher signup code": "teacherCode",
   "Password exceeds 72 bytes": "password",
   "testsWeight must be between 0 and 100": "testsWeight",
+  "Invalid organization slug": "slug",
+  "Organization slug already taken": "slug",
 };
 
 function fieldText(text: string): string {

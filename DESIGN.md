@@ -94,11 +94,21 @@ Lo usan el editor del estudiante y el detalle de una entrega (ambos roles).
     **bajo la línea a la que apunta**. Es la pieza distintiva del producto y por eso también
     aparece, como ejemplo, junto a los formularios de acceso.
 
+## Página de venta (`/`)
+
+La única pantalla sin sesión que no es un formulario. Mismo sistema: fondo base, hairlines,
+acento naranja solo en el botón principal y en los números de los pasos. Su pieza central es
+el mismo reporte anotado de los formularios de acceso: muestra el producto en lugar de
+describirlo. Planes desde la API, precios desde `app/lib/plans.ts` («Consúltanos» mientras
+falten).
+
 ## Layout — páginas de lectura y gestión
 
 Columna de `max-w-4xl` con título, acción principal a la derecha y listas delimitadas por
 hairlines. Cursos, asignaciones y configuración usan listas; las entregas, una tabla.
-Los formularios se abren en la propia página, sin modales.
+Los formularios se abren en la propia página, sin modales; las acciones que no se deshacen
+solas (generar otro código, suspender) piden confirmación en un aviso ámbar en línea.
+`ADMIN` y propietario navegan sus secciones con una fila de enlaces bajo la cabecera.
 
 Toda pantalla pinta tres estados: cargando (esqueleto), vacío (recuadro discontinuo que dice
 qué hacer) y error (mensaje propio en español con su salida).
@@ -115,6 +125,7 @@ qué hacer) y error (mensaje propio en español con su salida).
 ## Verdad del backend
 
 La UI no inventa afordancias. No existen: ejecutar sin entregar, editar o borrar cursos y
-asignaciones, lista de estudiantes, corrección manual de la nota, otros lenguajes,
-recuperación de contraseña ni pantallas de administración
+asignaciones, lista de estudiantes del curso, corrección manual de la nota, otros lenguajes,
+recuperación de contraseña, pagos en línea, altas o bajas de miembros, ni cambiar el nombre
+o el slug de una organización
 (`docs/frontend-integration.md` §10).

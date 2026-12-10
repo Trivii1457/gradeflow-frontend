@@ -3,11 +3,11 @@ import { useEffect, type ReactNode } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import CodeView from "./CodeView";
 import Header from "./Header";
-import type { AuthResponse } from "../lib/api";
 import { safeReturn } from "../lib/rules";
-import { HOME, startSession, useSession } from "../lib/session";
+import { HOME, useSession } from "../lib/session";
 
-const SAMPLE = {
+/** Reporte de ejemplo: también lo muestra la página de venta. */
+export const SAMPLE = {
   files: {
     "main.py": "from utils import sumar\n\na = int(input())\nb = int(input())\nprint(sumar(a, b))\n",
     "utils.py": "def sumar(a, b):\n    return (a + b) & 0x7FFFFFFF\n",
@@ -31,11 +31,16 @@ const SAMPLE = {
   ],
 };
 
-export const openSession = (res: AuthResponse) =>
-  startSession({ token: res.accessToken, user: res.user });
-
 /** Marco de login y registro. Con sesión abierta, sigue hacia la pantalla pedida. */
-export default function AuthPage({ title, children }: { title: string; children: ReactNode }) {
+export default function AuthPage({
+  title,
+  sub,
+  children,
+}: {
+  title: string;
+  sub?: ReactNode;
+  children: ReactNode;
+}) {
   const session = useSession();
   const router = useRouter();
   const back = useSearchParams().get("volver");
@@ -50,7 +55,10 @@ export default function AuthPage({ title, children }: { title: string; children:
       <main className="grid min-h-0 flex-1 overflow-auto lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
         <div className="px-5 py-12 lg:px-12">
           <div className="mx-auto max-w-sm space-y-6">
-            <h1 className="text-xl font-semibold tracking-tight text-primary">{title}</h1>
+            <div>
+              <h1 className="text-xl font-semibold tracking-tight text-primary">{title}</h1>
+              {sub && <div className="mt-1 text-sm text-secondary">{sub}</div>}
+            </div>
             {children}
           </div>
         </div>
