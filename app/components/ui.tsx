@@ -1,10 +1,13 @@
 "use client";
 // Piezas compartidas: campos, avisos, estados de pantalla, pestañas.
 import { useId, useState, type ComponentProps, type KeyboardEvent, type ReactNode } from "react";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
 import Button, { ButtonLink } from "./Button";
 import Header from "./Header";
 import { CheckIcon, CopyIcon } from "./icons";
 import { ApiError, message } from "../lib/errors";
+import { HOME, useSession } from "../lib/session";
 
 const INPUT =
   "w-full rounded border border-field bg-base px-3 py-1.5 text-sm text-primary placeholder:text-secondary aria-invalid:border-warn";
@@ -98,6 +101,7 @@ export function Skeleton({ rows = 4 }: { rows?: number }) {
 
 /** Cargando, o el error con su salida: reintentar, o volver si el recurso no está a tu alcance. */
 export function Pending({ error, retry }: { error?: unknown; retry: () => void }) {
+  const session = useSession();
   if (!error) return <Skeleton />;
   const gone = error instanceof ApiError && [400, 403, 404].includes(error.status);
   return (
@@ -105,7 +109,7 @@ export function Pending({ error, retry }: { error?: unknown; retry: () => void }
       tone="err"
       action={
         gone ? (
-          <ButtonLink href="/">Ir a mis cursos</ButtonLink>
+          <ButtonLink href={session ? HOME[session.user.role] : "/"}>Volver al inicio</ButtonLink>
         ) : (
           <Button onClick={retry}>Reintentar</Button>
         )
@@ -241,5 +245,59 @@ export function Output({ label, text, tone = "text-primary" }: { label: string; 
         {text || <span className="text-secondary">(vacío)</span>}
       </pre>
     </div>
+  );
+}
+
+/** Navegación entre las secciones de un rol (ADMIN, propietario). */
+export function SectionNav({ label, links }: { label: string; links: { href: string; label: string }[] }) {
+  const path = usePathname();
+  return (
+    <nav aria-label={label} className="flex gap-5 overflow-x-auto border-b border-line text-sm">
+      {links.map((l) => (
+        <Link
+          key={l.href}
+          href={l.href}
+          aria-current={path === l.href ? "page" : undefined}
+          className={`-mb-px shrink-0 border-b-2 pb-2.5 whitespace-nowrap transition-colors ${
+            path === l.href ? "border-accent text-primary" : "border-transparent text-secondary hover:text-primary"
+          }`}
+        >
+          {l.label}
+        </Link>
+      ))}
+    </nav>
+  );
+}
+
+/** Pregunta en línea antes de una acción que no se deshace sola (sin modales). */
+export function Confirm({
+  children,
+  confirm,
+  busy,
+  onConfirm,
+  onCancel,
+}: {
+  children: ReactNode;
+  confirm: string;
+  busy?: boolean;
+  onConfirm: () => void;
+  onCancel: () => void;
+}) {
+  return (
+    <Notice
+      tone="warn"
+      action={
+        <span className="flex gap-2">
+          <Button variant="primary" onClick={onConfirm} disabled={busy}>
+            {confirm}
+          </Button>
+          <Button variant="ghost" onClick={onCancel} disabled={busy}>
+            Cancelar
+          </Button>
+        </span>
+      }
+    >
+      {children}
+    </Notice>
   );
 }

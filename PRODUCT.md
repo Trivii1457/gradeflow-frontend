@@ -13,7 +13,14 @@ web
   in progress per assignment.
 - **Teacher.** Creates courses and assignments, defines test cases and a rubric, reviews
   every submission and requeues the ones the system failed to evaluate.
-- **Admin** exists in the API but has no screens: the app says so and offers to log out.
+- **Admin.** Runs one organization (a school, a university, an academy): shares the access
+  link and the teacher code, sees the members and requests a plan change. Created when the
+  organization signs up.
+- **Owner** (`PLATFORM_ADMIN`). Runs the service: sees every organization, applies plans after
+  payment and suspends or reactivates. Never sees courses or submissions.
+
+Everything happens inside an **organization**, identified by its slug (`/o/{slug}/login`).
+Accounts, courses and reports never cross organizations.
 
 ## Product Purpose
 
@@ -33,6 +40,7 @@ infrastructure. No competitive or market claims are confirmed yet.
 
 - Submit, poll, report. `POST` only enqueues (`202`, `QUEUED`). Poll every 2 s for 30 s,
   then every 5 s, up to 5 minutes. No WebSockets or SSE.
+- Two surfaces in one project: the public sales page (`/`) and the working app.
 - REST JSON API under `/api/v1`, bearer token with no refresh (24 h by default), kept in
   `sessionStorage`. The browser calls this app's own origin and Next forwards `/api` to the
   backend (see README).
@@ -49,6 +57,10 @@ are final.
 - Report text comes from students or an AI: always rendered as plain text, never as HTML.
 - An assignment's title, statement, deadline and weight cannot change after creation. Its
   test cases and rubric are replaced as a whole.
+- Plans limit courses per organization (Basic 4, Pro 15; read from `GET /public/plans`).
+  There is no online payment: the admin requests Pro, the owner applies it after charging
+  outside the app. Prices and contact live in `app/lib/plans.ts` and are filled in by the owner.
+- A suspended organization's tokens get 401 and its pending submissions end `FAILED`.
 - API `detail` messages are in English and are never shown: `app/lib/errors.ts` maps them.
 
 Stack: Next.js 16.4, React 19.3, Tailwind CSS v4, TypeScript.

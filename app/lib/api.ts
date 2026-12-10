@@ -5,9 +5,43 @@ import { expireSession, getSession } from "./session";
 
 const API_BASE = process.env.NEXT_PUBLIC_API_BASE ?? "/api/v1";
 
-export type Role = "ADMIN" | "TEACHER" | "STUDENT";
+export type Role = "ADMIN" | "TEACHER" | "STUDENT" | "PLATFORM_ADMIN";
 export type User = { id: string; email: string; fullName: string; role: Role };
-export type AuthResponse = { accessToken: string; user: User };
+export type Plan = "BASIC" | "PRO";
+export type Organization = {
+  id: string;
+  name: string;
+  slug: string;
+  plan: Plan;
+  requestedPlan: Plan | null;
+};
+/** organization es null para el propietario (PLATFORM_ADMIN). */
+export type AuthResponse = { accessToken: string; user: User; organization: Organization | null };
+
+export type PlanInfo = { code: Plan; maxCourses: number };
+export type OrganizationDetails = Organization & {
+  maxCourses: number;
+  courses: number;
+  teacherCode: string;
+  active: boolean;
+};
+export type Member = { id: string; email: string; fullName: string; role: Role; createdAt: string };
+export type PlatformSummary = {
+  organizations: number;
+  users: number;
+  courses: number;
+  submissions: number;
+  pendingPlanRequests: number;
+};
+export type OrganizationRow = Organization & {
+  active: boolean;
+  createdAt: string;
+  admins: number;
+  teachers: number;
+  students: number;
+  courses: number;
+  submissions: number;
+};
 
 export type Course = {
   id: string;
@@ -83,7 +117,8 @@ export type Report = {
 };
 
 export async function api<T>(method: "GET" | "POST" | "PUT", path: string, body?: unknown) {
-  const isAuth = path.startsWith("/auth/");
+  // Rutas públicas: no llevan token y su 401 no es una sesión vencida.
+  const isAuth = /^\/(auth|public)\/|^\/organizations$/.test(path);
   const token = isAuth ? undefined : getSession()?.token;
   const headers: Record<string, string> = {};
   if (body !== undefined) headers["Content-Type"] = "application/json";

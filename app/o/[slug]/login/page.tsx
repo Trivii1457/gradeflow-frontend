@@ -1,14 +1,14 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { PageSkeleton } from "../components/ui";
-import Register from "./view";
+import { PageSkeleton } from "@/app/components/ui";
+import Login from "@/app/login/view";
 
-export const metadata: Metadata = { title: "Crear cuenta" };
+export const metadata: Metadata = { title: "Iniciar sesión" };
 
 export default function Page() {
   return (
     <Suspense fallback={<PageSkeleton />}>
-      <Register />
+      <Login />
     </Suspense>
   );
 }

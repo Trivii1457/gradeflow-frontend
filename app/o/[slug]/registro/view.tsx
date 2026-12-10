@@ -1,19 +1,23 @@
 "use client";
 import { useState } from "react";
 import Link from "next/link";
-import AuthPage, { openSession } from "../components/AuthPage";
-import Button from "../components/Button";
-import { Field, Notice } from "../components/ui";
-import { api, type AuthResponse } from "../lib/api";
-import { required, useForm } from "../lib/hooks";
-import { bytes } from "../lib/rules";
+import { useParams } from "next/navigation";
+import AuthPage from "@/app/components/AuthPage";
+import Button from "@/app/components/Button";
+import { Field, Notice } from "@/app/components/ui";
+import { api, type AuthResponse } from "@/app/lib/api";
+import { required, useForm } from "@/app/lib/hooks";
+import { bytes } from "@/app/lib/rules";
+import { startSession } from "@/app/lib/session";
 
 const ROLES = [
   { id: "STUDENT", label: "Estudiante" },
   { id: "TEACHER", label: "Docente" },
 ] as const;
 
+/** La organización sale de la ruta /o/{slug}/registro. */
 export default function Register() {
+  const { slug } = useParams<{ slug: string }>();
   const [role, setRole] = useState<(typeof ROLES)[number]["id"]>("STUDENT");
   const form = useForm(
     (v) => ({
@@ -30,8 +34,9 @@ export default function Register() {
       teacherCode: role === "TEACHER" ? required(v.teacherCode) : undefined,
     }),
     async (v) =>
-      openSession(
+      startSession(
         await api<AuthResponse>("POST", "/auth/register", {
+          organization: slug,
           email: v.email.trim(),
           password: v.password,
           fullName: v.fullName.trim(),
@@ -42,7 +47,14 @@ export default function Register() {
   );
 
   return (
-    <AuthPage title="Crear cuenta">
+    <AuthPage
+      title="Crear cuenta"
+      sub={
+        <>
+          Organización <span className="font-mono text-primary">{slug}</span>
+        </>
+      }
+    >
       {form.errors[""] && <Notice tone="err">{form.errors[""]}</Notice>}
       <form noValidate onSubmit={form.onSubmit} className="space-y-4">
         <fieldset>
@@ -71,7 +83,7 @@ export default function Register() {
             label="Código de docente"
             name="teacherCode"
             autoComplete="off"
-            hint="Te lo da quien administra el servicio."
+            hint="Te lo da el administrador de tu organización."
             error={form.errors.teacherCode}
           />
         )}
@@ -91,7 +103,7 @@ export default function Register() {
       </form>
       <p className="text-sm text-secondary">
         ¿Ya tienes cuenta?{" "}
-        <Link href="/login" className="text-accent underline underline-offset-4">
+        <Link href={`/o/${slug}/login`} className="text-accent underline underline-offset-4">
           Iniciar sesión
         </Link>
       </p>

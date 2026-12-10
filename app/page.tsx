@@ -1,26 +1,12 @@
-"use client";
-import { useEffect } from "react";
-import { useRouter } from "next/navigation";
-import Button from "./components/Button";
-import { Empty, Page, PageSkeleton } from "./components/ui";
-import { HOME, logout, useSession } from "./lib/session";
+import type { Metadata } from "next";
+import Landing from "./landing";
 
-export default function Home() {
-  const session = useSession();
-  const router = useRouter();
-  const admin = session?.user.role === "ADMIN";
+export const metadata: Metadata = {
+  title: { absolute: "GradeFlow: calificación automática de tareas de Python" },
+  description:
+    "GradeFlow califica automáticamente las tareas de programación en Python de tus estudiantes: nota de 0 a 5 y comentarios sobre su código en minutos.",
+};
 
-  useEffect(() => {
-    if (session === undefined || admin) return;
-    router.replace(session ? HOME[session.user.role] : "/login");
-  }, [session, admin, router]);
-
-  if (!admin) return <PageSkeleton />;
-  return (
-    <Page>
-      <Empty title="Esta cuenta no tiene pantallas en esta versión.">
-        <Button onClick={logout}>Cerrar sesión</Button>
-      </Empty>
-    </Page>
-  );
+export default function Page() {
+  return <Landing />;
 }

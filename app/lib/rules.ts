@@ -125,6 +125,29 @@ export function safeReturn(path: string | null, home: string): string {
   return area && path?.startsWith(`/${area}/`) ? path : home;
 }
 
+/** Identificador de organización (docs §2). */
+export const SLUG_RE = /^[a-z0-9][a-z0-9-]{1,38}[a-z0-9]$/;
+const RESERVED = ["admin", "api", "app", "platform", "www"];
+
+export function slugProblem(slug: string): string | undefined {
+  if (!SLUG_RE.test(slug))
+    return "Solo minúsculas, números y guiones, de 3 a 40 caracteres, sin guion al principio ni al final.";
+  if (RESERVED.includes(slug)) return "Ese identificador está reservado; prueba otro.";
+}
+
+/** Sugerencia de slug a partir del nombre, con las reglas de docs §2 en su orden. */
+export const slugify = (name: string) =>
+  name
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/\s+/g, "-")
+    .replace(/[^a-z0-9-]/g, "")
+    .replace(/-+/g, "-")
+    .replace(/^-|-$/g, "")
+    .slice(0, 40)
+    .replace(/-$/, "");
+
 /** Número de página de la URL, desde 1. */
 export const pageParam = (value: string | null) => Math.max(1, Math.trunc(Number(value)) || 1);
 

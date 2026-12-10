@@ -2,6 +2,8 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { ApiError, formErrors, message } from "./errors.ts";
 import {
+  slugify,
+  slugProblem,
   canRequeue,
   pageParam,
   pollDelay,
@@ -91,7 +93,19 @@ test("los errores de la API se muestran en español y en su campo", () => {
     { fullName: "Este campo es obligatorio.", password: "Debe tener entre 8 y 72 caracteres." },
   );
   assert.deepEqual(formErrors(new ApiError(409, "Email already registered")), {
-    email: "Ese correo ya tiene una cuenta.",
+    email: "Ese correo ya tiene una cuenta en esta organización.",
   });
   assert.deepEqual(formErrors(new ApiError(400, "Failed to read request")), { "": "Revisa los datos." });
+});
+
+test("slugify sigue las reglas de la guía y slugProblem valida", () => {
+  assert.equal(slugify("  Colegio Andino  "), "colegio-andino");
+  assert.equal(slugify("Año Ñandú: Educación & Más!!"), "ano-nandu-educacion-mas");
+  assert.equal(slugify("--a  --  b--"), "a-b");
+  assert.equal(slugify("x".repeat(39) + " y"), "x".repeat(39));
+  assert.equal(slugProblem("colegio-andino"), undefined);
+  assert.ok(slugProblem("ab"));
+  assert.ok(slugProblem("-abc"));
+  assert.ok(slugProblem("Abc"));
+  assert.ok(slugProblem("admin"));
 });
